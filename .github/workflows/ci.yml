@@ -1,0 +1,50 @@
+name: evidence
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run harness and assert all cases pass
+        run: |
+          python3 evidence/2026-12-26-loanbrokercoverclawback/harness/model.py > /tmp/harness.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open("/tmp/harness.json"))
+          print(f"passed={d['passed']} total={d['total']} digest={d['digest']}")
+          assert d["overall_pass"], "harness overall_pass is false"
+          assert d["passed"] == d["total"]
+          PY
+
+      - name: Verify upstream pin anchors
+        run: bash evidence/2026-12-26-loanbrokercoverclawback/scripts/verify-upstream-pin.sh
+
+      - name: Verify manifest
+        working-directory: evidence/2026-12-26-loanbrokercoverclawback
+        run: sha256sum -c MANIFEST.sha256
+
+      - name: Tamper detection must fail
+        run: |
+          cp -r evidence/2026-12-26-loanbrokercoverclawback /tmp/tampered
+          printf 'X' >> /tmp/tampered/REPORT.md
+          cd /tmp/tampered
+          if sha256sum -c MANIFEST.sha256; then
+            echo "tamper was not detected" >&2
+            exit 1
+          fi
+          echo "tamper detected as expected"
+
+      - name: Clean clone rerun
+        run: |
+          git clone "https://github.com/${{ github.repository }}.git" /tmp/clean-clone
+          cd /tmp/clean-clone
+          git checkout "${{ github.sha }}"
+          python3 evidence/2026-12-26-loanbrokercoverclawback/harness/model.py > /tmp/clean-harness.json
+          cmp /tmp/clean-harness.json evidence/2026-12-26-loanbrokercoverclawback/logs/harness.json
+          cd evidence/2026-12-26-loanbrokercoverclawback
+          sha256sum -c MANIFEST.sha256

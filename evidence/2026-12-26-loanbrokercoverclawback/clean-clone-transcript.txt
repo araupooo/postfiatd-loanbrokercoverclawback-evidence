@@ -1,0 +1,13 @@
+$ git clone <pack28> /tmp/pack28-clean-clone
+exit:0
+$ git rev-parse HEAD
+85197eaa226913210bdca7c45f6bb3594dc4c9eb
+exit:0
+$ python3 evidence/2026-12-26-loanbrokercoverclawback/harness/model.py > /tmp/pack28-clean-harness.json
+exit:0
+HARNESS PASS: 50/50 cases passed
+digest: 4c7190bd2306bb0d6d1534ea9b4033b10ae472d8d2fdccb45b78abc912c37a4e
+$ cmp /tmp/pack28-clean-harness.json evidence/2026-12-26-loanbrokercoverclawback/logs/harness.json
+exit:0
+JSON_BYTE_IDENTICAL
+CLEAN CLONE PASS
